@@ -4,6 +4,31 @@
   
   
   <entry>
+    <title>代码审计总结</title>
+    <link href="/2026/12/09/%E4%BB%A3%E7%A0%81%E5%AE%A1%E8%AE%A1%E6%80%BB%E7%BB%93/"/>
+    <url>/2026/12/09/%E4%BB%A3%E7%A0%81%E5%AE%A1%E8%AE%A1%E6%80%BB%E7%BB%93/</url>
+    
+    <content type="html"><![CDATA[<meta name="referrer" content="no-referrer" /><h2 id="SSRF"><a href="#SSRF" class="headerlink" title="SSRF"></a>SSRF</h2><h3 id="先找Sink（危险函数）：就是服务端发起网络请求的函数"><a href="#先找Sink（危险函数）：就是服务端发起网络请求的函数" class="headerlink" title="先找Sink（危险函数）：就是服务端发起网络请求的函数"></a>先找Sink（危险函数）：就是服务端发起网络请求的函数</h3><blockquote><p><strong>PHP</strong>：<code>file_get_contents($url)</code>、<code>curl_exec()</code>、<code>fopen($url)</code>、<code>fsockopen()</code>、<code>getimagesize($url)</code>。PHP 的危险性在于它的 wrapper 默认接受多种协议，一个 <code>file_get_contents($url)</code> 就可能跟着 <code>file://</code>、<code>php://</code>、<code>gopher://</code> 走。</p><p><strong>Java</strong>：<code>new URL(userInput).openConnection()</code>、<code>HttpURLConnection.getInputStream()</code>、<code>HttpClient.execute()</code>、<code>RestTemplate</code>、<code>WebClient</code>。Java 的 <code>openConnection</code> 是最经典的 SSRF 入口。</p><p><strong>Python</strong>：<code>requests.get(url)</code>、<code>urllib.request.urlopen(url)</code>、<code>httpx.get</code>、<code>aiohttp.ClientSession().get(url)</code>、<code>socket.create_connection()</code>。</p></blockquote><p>找到 Sink 之后往回追：这个参数是不是来自 <code>$_GET</code>、<code>$_POST</code>、<code>request.getParameter</code>、JSON body 里的 URL 字段，或者 webhook 配置、图片 URL 导入、链接预览、PDF 生成这类功能点。<strong>所有“服务端替用户去取一个 URL”的功能，都是 SSRF 的候选入口</strong>。</p><p>审计时最省事的 grep 思路：先搜上面那些函数名，再看每个命中点的 URL 参数有没有经过白名单、IP 校验、协议限制。没有守卫，或者守卫只在“第一次”检查而后续请求不复验，就是可疑点。</p><h3 id="怎么利用：先看回显，再看协议，最后看绕过"><a href="#怎么利用：先看回显，再看协议，最后看绕过" class="headerlink" title="怎么利用：先看回显，再看协议，最后看绕过"></a>怎么利用：先看回显，再看协议，最后看绕过</h3><p><strong>有回显的 SSRF</strong>：服务端把目标响应内容返回给你。直接打内网：<code>http://127.0.0.1:6379/</code> 探 Redis，<code>http://169.254.169.254/latest/meta-data/iam/security-credentials/</code> 读云元数据。</p><p><strong>无回显（盲 SSRF）</strong> ：看不到响应，但可以用<strong>时间差</strong>判断端口是否开放（连接成功快、被拒绝快、过滤丢包慢），或者用 <strong>Burp Collaborator &#x2F; DNSLog</strong> 这类带外平台确认请求确实从服务端发出去了。</p><p><strong>协议切换</strong>是 SSRF 从“探端口”升级为“打内网服务”的关键：</p><ul><li><strong><code>file://</code></strong> 读本地文件：<code>file:///etc/passwd</code>、<code>file:///c:/windows/win.ini</code>。</li><li><strong><code>dict://</code></strong> 探测和操作 Redis 等文本协议服务：<code>dict://127.0.0.1:6379/info</code>。</li><li><strong><code>gopher://</code></strong> 最危险，它可以向任意 TCP 端口发送<strong>任意原始字节流</strong>。这意味着你能把 Redis 的 <code>SET</code>、<code>CONFIG</code> 命令，或者 HTTP 请求的原始报文，直接“灌”进内网服务，实现未授权写密钥、打内网 HTTP 服务等操作。Gopher payload 在通过 HTTP 参数传入时通常要做 URL 双重编码，防止 <code>%0d%0a</code> 被中间层提前解码。</li></ul><p><strong>遇到过滤时</strong>，按过滤类型选绕过路径：</p><ul><li><strong>只黑名单 IP 字符串</strong>：换 IP 表示法——<code>127.0.0.1</code> 写成十进制 <code>2130706433</code>、十六进制 <code>0x7f000001</code>、八进制 <code>0177.0.0.1</code>，或者 <code>127.1</code>、<code>[::ffff:127.0.0.1]</code>。</li><li><strong>只检查第一次 URL</strong>：用 <strong>302 跳转</strong>。你提供一个公网 URL，它返回 <code>Location: http://169.254.169.254/...</code>，客户端如果自动跟随重定向且不复验目标，就绕过了。</li><li><strong>做了 DNS 解析后校验 IP</strong>：用 <strong>DNS rebinding</strong>。让域名第一次解析到公网 IP 通过校验，第二次解析到内网 IP，利用“检查”和“实际连接”之间的时间差（TOCTOU）。</li><li><strong>URL 解析歧义</strong>：<code>http://expected-host.com@127.0.0.1/</code>——校验器可能把 <code>expected-host.com</code> 当 host，而 HTTP 客户端把 <code>@</code> 后面的 <code>127.0.0.1</code> 当实际目标。</li></ul>]]></content>
+    
+    
+    <categories>
+      
+      <category>技术笔记</category>
+      
+    </categories>
+    
+    
+    <tags>
+      
+      <tag>代码审计</tag>
+      
+    </tags>
+    
+  </entry>
+  
+  
+  
+  <entry>
     <title>docker逃逸总结</title>
     <link href="/2026/11/07/docker%E9%80%83%E9%80%B8%E6%80%BB%E7%BB%93/"/>
     <url>/2026/11/07/docker%E9%80%83%E9%80%B8%E6%80%BB%E7%BB%93/</url>
@@ -68,6 +93,12 @@
       
     </categories>
     
+    
+    <tags>
+      
+      <tag>注入</tag>
+      
+    </tags>
     
   </entry>
   
@@ -179,7 +210,7 @@
     <link href="/2026/10/10/%E9%9D%A2%E8%AF%95%E7%AC%94%E8%AE%B0/"/>
     <url>/2026/10/10/%E9%9D%A2%E8%AF%95%E7%AC%94%E8%AE%B0/</url>
     
-    <content type="html"><![CDATA[]]></content>
+    <content type="html"><![CDATA[<meta name="referrer" content="no-referrer" /><h3 id="sql-server堆叠注入可以，mysql为什么不行；如果执行完是一个权限较低的用户，怎么办"><a href="#sql-server堆叠注入可以，mysql为什么不行；如果执行完是一个权限较低的用户，怎么办" class="headerlink" title="sql server堆叠注入可以，mysql为什么不行；如果执行完是一个权限较低的用户，怎么办"></a>sql server堆叠注入可以，mysql为什么不行；如果执行完是一个权限较低的用户，怎么办</h3><p>**堆叠注入：**用分号 <code>;</code> 结束原来的查询，后面可以执行新语句。</p><p><strong>sql server</strong>默认支持一次调用里跑多条语句</p><p><strong>mysql</strong>默认也支持一次调用里跑多条语句，而PHP的MySQL 驱动的 <code>mysql_query()</code> 和 <code>mysqli_query()</code> 函数，从设计上就只允许执行一条 SQL 语句，只有专门的多语句函数 <code>mysqli_multi_query()</code> 或 PDO 显式开启多语句选项时，堆叠才会生效。</p><p><strong>sql server</strong>默认对 <code>public</code> 角色开放执行权限，利用NTLM获取凭证</p><p><strong>mysql</strong>低权限先<code>SHOW GRANTS</code>看有什么，没有FILE就尝试<code>UPDATE users SET role=&#39;admin&#39; WHERE username=&#39;我&#39;;</code>提权（需要权限）</p>]]></content>
     
     
     <categories>

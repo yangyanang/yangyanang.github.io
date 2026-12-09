@@ -28,7 +28,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content="http://example.com/img/mianshi.png">
 <meta property="article:published_time" content="2026-10-09T17:01:55.000Z">
-<meta property="article:modified_time" content="2026-10-13T05:02:56.648Z">
+<meta property="article:modified_time" content="2026-12-09T09:30:14.594Z">
 <meta property="article:author" content="yangyanang">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="http://example.com/img/mianshi.png">
@@ -329,7 +329,7 @@
       <span class="post-meta mr-2">
         <i class="iconfont icon-chart"></i>
         
-          0 字
+          373 字
         
       </span>
     
@@ -340,7 +340,7 @@
         
         
         
-          1 分钟
+          4 分钟
         
       </span>
     
@@ -384,7 +384,14 @@
             
               <div class="markdown-body">
                 
-                
+                <meta name="referrer" content="no-referrer" />
+
+<h3 id="sql-server堆叠注入可以，mysql为什么不行；如果执行完是一个权限较低的用户，怎么办"><a href="#sql-server堆叠注入可以，mysql为什么不行；如果执行完是一个权限较低的用户，怎么办" class="headerlink" title="sql server堆叠注入可以，mysql为什么不行；如果执行完是一个权限较低的用户，怎么办"></a>sql server堆叠注入可以，mysql为什么不行；如果执行完是一个权限较低的用户，怎么办</h3><p>**堆叠注入：**用分号 <code>;</code> 结束原来的查询，后面可以执行新语句。</p>
+<p><strong>sql server</strong>默认支持一次调用里跑多条语句</p>
+<p><strong>mysql</strong>默认也支持一次调用里跑多条语句，而PHP的MySQL 驱动的 <code>mysql_query()</code> 和 <code>mysqli_query()</code> 函数，从设计上就只允许执行一条 SQL 语句，只有专门的多语句函数 <code>mysqli_multi_query()</code> 或 PDO 显式开启多语句选项时，堆叠才会生效。</p>
+<p><strong>sql server</strong>默认对 <code>public</code> 角色开放执行权限，利用NTLM获取凭证</p>
+<p><strong>mysql</strong>低权限先<code>SHOW GRANTS</code>看有什么，没有FILE就尝试<code>UPDATE users SET role=&#39;admin&#39; WHERE username=&#39;我&#39;;</code>提权（需要权限）</p>
+
                 
               </div>
             
