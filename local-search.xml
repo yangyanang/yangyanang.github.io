@@ -4,6 +4,44 @@
   
   
   <entry>
+    <title>任意文件读取漏洞积累</title>
+    <link href="/2026/12/31/%E4%BB%BB%E6%84%8F%E6%96%87%E4%BB%B6%E8%AF%BB%E5%8F%96%E6%BC%8F%E6%B4%9E%E7%A7%AF%E7%B4%AF/"/>
+    <url>/2026/12/31/%E4%BB%BB%E6%84%8F%E6%96%87%E4%BB%B6%E8%AF%BB%E5%8F%96%E6%BC%8F%E6%B4%9E%E7%A7%AF%E7%B4%AF/</url>
+    
+    <content type="html"><![CDATA[<meta name="referrer" content="no-referrer" /><h2 id="01、报错泄露开源CMS导致任意文件读取"><a href="#01、报错泄露开源CMS导致任意文件读取" class="headerlink" title="01、报错泄露开源CMS导致任意文件读取"></a>01、报错泄露开源CMS导致任意文件读取</h2><h3 id="一、入口"><a href="#一、入口" class="headerlink" title="一、入口"></a>一、入口</h3><p>资产测绘发现网站报错，初始没在意，回头发现该站点域名是语言简称，打开官网页面正常，但是切换不同语言会跳转不同子域名，而其中一个语言对应站点数据库报错，泄露站点CMS类型，将博 CMS搜索没有漏洞信息，还得JumboECMS这样去搜索，21年2月为最后一次更新，代码比较老了。</p><p>名气较小，没有POC，丢AI收集去打。发现任意文件读取漏洞存在</p><figure class="highlight stata"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs stata">/<span class="hljs-keyword">file</span>.axd?<span class="hljs-keyword">file</span>=C:\Windows\<span class="hljs-keyword">win</span>.ini<br></code></pre></td></tr></table></figure>]]></content>
+    
+    
+    <categories>
+      
+      <category>技术笔记</category>
+      
+    </categories>
+    
+    
+  </entry>
+  
+  
+  
+  <entry>
+    <title>未授权漏洞积累</title>
+    <link href="/2026/12/28/%E6%9C%AA%E6%8E%88%E6%9D%83%E6%BC%8F%E6%B4%9E%E7%A7%AF%E7%B4%AF/"/>
+    <url>/2026/12/28/%E6%9C%AA%E6%8E%88%E6%9D%83%E6%BC%8F%E6%B4%9E%E7%A7%AF%E7%B4%AF/</url>
+    
+    <content type="html"><![CDATA[<meta name="referrer" content="no-referrer" /><h2 id="01、SSO-登录接口认证绕过"><a href="#01、SSO-登录接口认证绕过" class="headerlink" title="01、SSO 登录接口认证绕过"></a>01、SSO 登录接口认证绕过</h2><h3 id="一、jsfind"><a href="#一、jsfind" class="headerlink" title="一、jsfind"></a>一、jsfind</h3><p>打开页面显示前后端版本不一致，收集接口路径</p><p>目标站点自带<code>/#</code>路径，一般这种情况跑接口都得带着该路径</p><p><code>/#/x</code>正常是跑到这个路径就跳转到未授权访问的页面了，但是bp和yakit都是200无跳转（按道理来说应该是301或者302）；AI+mcp就可以测试到这个。怎么学习都没办法强于AI，只能积累了。</p><h2 id="02、"><a href="#02、" class="headerlink" title="02、"></a>02、</h2>]]></content>
+    
+    
+    <categories>
+      
+      <category>技术笔记</category>
+      
+    </categories>
+    
+    
+  </entry>
+  
+  
+  
+  <entry>
     <title>代码审计总结</title>
     <link href="/2026/12/09/%E4%BB%A3%E7%A0%81%E5%AE%A1%E8%AE%A1%E6%80%BB%E7%BB%93/"/>
     <url>/2026/12/09/%E4%BB%A3%E7%A0%81%E5%AE%A1%E8%AE%A1%E6%80%BB%E7%BB%93/</url>
